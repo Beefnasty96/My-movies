@@ -13,8 +13,10 @@ android {
         minSdk = 26
         // 35 and up limits background downloads to six hours a day.
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1"
+        // GitHub numbers its builds, so each one installs over the last.
+        val build = (findProperty("buildNumber") as String?)?.toInt() ?: 0
+        versionCode = 1 + build
+        versionName = "0.1.$build"
         // The S24 Ultra and the AYN Thor are both 64-bit ARM. -Pabi=x86_64 builds one for an emulator.
         ndk { abiFilters += (findProperty("abi") as String? ?: "arm64-v8a") }
     }

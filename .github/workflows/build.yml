@@ -1,0 +1,75 @@
+name: Build app
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      signed: ${{ steps.key.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Test
+        run: ./gradlew :core:test :app:testDebugUnitTest --console=plain
+
+      # Without the key the build still runs, but the result can't update an installed copy, so it isn't released.
+      - name: Get the signing key
+        id: key
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+        run: |
+          if [ -n "$SIGNING_KEY" ]; then
+            mkdir -p signing
+            printf %s "$SIGNING_KEY" | tr -d '[:space:]' | base64 -d > signing/marquee.p12
+            keytool -list -keystore signing/marquee.p12 -storepass marquee-local -alias marquee > /dev/null
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No SIGNING_KEY secret, so this build won't be released."
+          fi
+
+      - name: Build
+        run: |
+          ./gradlew :app:assembleRelease -PbuildNumber=${{ github.run_number }} --console=plain
+          cp app/build/outputs/apk/release/app-release.apk Marquee.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Marquee
+          path: Marquee.apk
+
+  release:
+    needs: build
+    if: needs.build.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: Marquee
+      - name: Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: 0.1.${{ github.run_number }}
+        run: |
+          gh release create "v$VERSION" Marquee.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Marquee $VERSION" --notes "Download Marquee.apk on your device and open it to install or update."
