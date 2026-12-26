@@ -20,7 +20,8 @@ object NameParser {
         """(?<![a-z0-9])(\d{3,4}[pi]|4k|uhd|hdr10?|bluray|blu-ray|brrip|bdrip|dvdrip|dvd|web-?dl|webrip|hdtv|x26[45]|h[ .]?26[45]|hevc|xvid|remux|remastered|512kb)(?![a-z0-9])""",
         RegexOption.IGNORE_CASE,
     )
-    private val brackets = Regex("""\[[^\]]*]|\{[^}]*}""")
+    // Android's regex engine, unlike the desktop one, needs the closing brackets escaped.
+    private val brackets = Regex("""\[[^\]]*\]|\{[^\}]*\}""")
 
     fun parse(fileName: String): ParsedName {
         val base = fileName.substringAfterLast('/').replace(extension, "").replace(brackets, " ")

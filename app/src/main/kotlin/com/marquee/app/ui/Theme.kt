@@ -1,11 +1,16 @@
 package com.marquee.app.ui
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.ripple.RippleAlpha
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,6 +46,18 @@ private val type = base.copy(
     titleMedium = base.titleMedium.copy(fontWeight = FontWeight.SemiBold),
 )
 
+/** Buttons light up clearly while a gamepad is on them. The usual tint is hard to see from a couch. */
+@OptIn(ExperimentalMaterial3Api::class)
+private val ripple = RippleConfiguration(
+    rippleAlpha = RippleAlpha(pressedAlpha = 0.12f, focusedAlpha = 0.38f, draggedAlpha = 0.16f, hoveredAlpha = 0.08f),
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MarqueeTheme(content: @Composable () -> Unit) =
-    MaterialTheme(colorScheme = colors, typography = type, shapes = Shapes(small = RoundedCornerShape(6.dp), medium = RoundedCornerShape(10.dp)), content = content)
+fun MarqueeTheme(content: @Composable () -> Unit) = MaterialTheme(
+    colorScheme = colors,
+    typography = type,
+    shapes = Shapes(small = RoundedCornerShape(6.dp), medium = RoundedCornerShape(10.dp)),
+) {
+    CompositionLocalProvider(LocalRippleConfiguration provides ripple, content = content)
+}

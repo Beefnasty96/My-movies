@@ -85,7 +85,7 @@ class YouTube(private val context: Context) {
         /** yt-dlp's own words, without the noise around them. */
         fun explain(error: Throwable): String {
             val line = error.message.orEmpty().lines().lastOrNull { "ERROR:" in it }?.substringAfter("ERROR:")?.trim()
-            return line?.replace(Regex("""^\[[^\]]+]\s*\S+:\s*"""), "")?.take(200) ?: "YouTube didn't give us the video"
+            return line?.replace(Regex("""^\[[^\]]+\]\s*\S+:\s*"""), "")?.take(200) ?: "YouTube didn't give us the video"
         }
     }
 }
